@@ -3,7 +3,7 @@ import { BankTransaction } from "xero-node";
 import { getClientHeaders } from "../helpers/get-client-headers.js";
 import { XeroClientResponse } from "../types/tool-response.js";
 import { formatError } from "../helpers/format-error.js";
-import { DEFAULT_PAGE_SIZE, dateConditions, statusCondition } from "../helpers/list-filters.js";
+import { DEFAULT_PAGE_SIZE, GUID, dateConditions, statusCondition } from "../helpers/list-filters.js";
 
 export interface BankTransactionListFilters {
   statuses?: string[];
@@ -12,18 +12,16 @@ export interface BankTransactionListFilters {
   pageSize?: number;
 }
 
-const GUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-
 async function getBankTransactions(
   page: number,
   bankAccountId: string | undefined,
   { statuses, fromDate, toDate, pageSize }: BankTransactionListFilters,
 ): Promise<BankTransaction[]> {
-  await xeroClient.authenticate();
-
+  // Checked before anything is sent, sign-in included.
   if (bankAccountId && !GUID.test(bankAccountId)) {
-    throw new Error(`bankAccountId must be an account ID (GUID), got "${bankAccountId}"`);
+    throw new Error(`bankAccountId must be an account ID (GUID), not a code or a name: got "${bankAccountId}"`);
   }
+  await xeroClient.authenticate();
   const conditions = [
     bankAccountId ? `BankAccount.AccountID=guid("${bankAccountId}")` : null,
     statusCondition(statuses),

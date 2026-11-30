@@ -161,7 +161,7 @@ payroll.timesheets
 - `list-profit-and-loss`: Retrieve a profit and loss report
 - `list-quotes`: Retrieve a list of quotes
 - `list-tax-rates`: Retrieve a list of tax rates
-- `list-payments`: Retrieve a list of payments (optional `statuses`, `fromDate`, `toDate`, `pageSize` up to 100; each payment shows its bank account and reconciliation status)
+- `list-payments`: Retrieve a list of payments (optional `statuses`, `fromDate`, `toDate`, `pageSize` up to 100; each payment shows its bank account and reconciliation status; `invoiceNumber` and `reference` may not contain a double quote or a backslash, and `invoiceId` / `paymentId` must be IDs)
 - `list-trial-balance`: Retrieve a trial balance report (compact one-line-per-account by default; `format: "full"` for raw rows)
 - `list-bank-transactions`: Retrieve a list of bank account transactions (optional `statuses`, `fromDate`, `toDate`, `pageSize` up to 100)
 - `list-payroll-employees`: Retrieve a list of Payroll Employees

@@ -10,7 +10,7 @@ const ListBankTransactionsTool = CreateXeroTool(
   "List bank transactions in Xero, optionally filtered by bank account.",
   {
     page: z.number(),
-    bankAccountId: z.string().optional(),
+    bankAccountId: z.string().optional().describe("The bank account's ID (GUID), not its code or name"),
     statuses: z.array(z.enum(["AUTHORISED", "DELETED", "VOIDED"])).optional()
       .describe("Only transactions with these statuses, e.g. [\"AUTHORISED\"]"),
     fromDate: isoDay.optional().describe("Only transactions dated on or after this day (YYYY-MM-DD)"),

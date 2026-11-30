@@ -15,6 +15,9 @@ export const isoDay = z
     return day.toISOString().slice(0, 10) === value;
   }, "Expected a date as YYYY-MM-DD");
 
+/** A Xero ID. Values put into a where expression as guid("...") are checked against it first. */
+export const GUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 export const DEFAULT_PAGE_SIZE = 10;
 export const MAX_PAGE_SIZE = 100;
 
@@ -54,7 +57,8 @@ export function rangeProblem(fromDate?: string, toDate?: string): string | null 
 }
 
 /**
- * The line printed under "Found N ...": the page, the page size and the filters the server applied. A caller that reads
+ * The line printed under "Found N ...": the page, the page size and the filters of this module (statuses, dates, account)
+ * the server applied; the older filters of each tool (contact, number, reference) are not repeated. A caller that reads
  * every page uses it to know the page size really used (an older server ignores pageSize and the filters it does not
  * know, and does not print this line).
  */

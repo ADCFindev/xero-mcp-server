@@ -3,7 +3,7 @@ import { XeroClientResponse } from "../types/tool-response.js";
 import { formatError } from "../helpers/format-error.js";
 import { Payment } from "xero-node";
 import { getClientHeaders } from "../helpers/get-client-headers.js";
-import { DEFAULT_PAGE_SIZE, dateConditions, statusCondition } from "../helpers/list-filters.js";
+import { DEFAULT_PAGE_SIZE, GUID, dateConditions, statusCondition } from "../helpers/list-filters.js";
 
 export interface PaymentListFilters {
   invoiceNumber?: string;
@@ -15,8 +15,6 @@ export interface PaymentListFilters {
   toDate?: string;
   pageSize?: number;
 }
-
-const GUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 // A value put between quotes in the where expression: a quote or a backslash in it would change the expression.
 function quoted(name: string, value: string): string {
@@ -41,12 +39,13 @@ export function paymentsWhere({ invoiceNumber, invoiceId, paymentId, reference, 
 }
 
 async function getPayments(page: number, filters: PaymentListFilters): Promise<Payment[]> {
+  const where = paymentsWhere(filters); // checked before anything is sent, sign-in included
   await xeroClient.authenticate();
 
   const response = await xeroClient.accountingApi.getPayments(
     xeroClient.tenantId,
     undefined, // ifModifiedSince
-    paymentsWhere(filters),
+    where,
     "UpdatedDateUTC DESC", // order
     page, // page
     filters.pageSize ?? DEFAULT_PAGE_SIZE, // pageSize

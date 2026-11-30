@@ -14,6 +14,7 @@ vi.mock("../../clients/xero-client.js", () => ({
   },
 }));
 
+import { xeroClient } from "../../clients/xero-client.js";
 import { listXeroInvoices } from "../list-xero-invoices.handler.js";
 import { listXeroBankTransactions } from "../list-xero-bank-transactions.handler.js";
 import { listXeroPayments, paymentsWhere } from "../list-xero-payments.handler.js";
@@ -61,10 +62,27 @@ describe("list handlers with filters", () => {
     expect(args[6]).toBe(10);
   });
 
-  it("list-bank-transactions refuses an account that is not an ID, before calling Xero", async () => {
-    const r = await listXeroBankTransactions(1, 'x") OR (1==1');
-    expect(r.isError).toBe(true);
+  it("list-bank-transactions refuses an account that is not an ID, before signing in to Xero", async () => {
+    for (const bad of ['x") OR (1==1', "090"]) {
+      const r = await listXeroBankTransactions(1, bad);
+      expect(r.isError).toBe(true);
+    }
+    expect(xeroClient.authenticate).not.toHaveBeenCalled();
     expect(accountingApi.getBankTransactions).not.toHaveBeenCalled();
+  });
+
+  it("list-invoices with statuses only: no where expression", async () => {
+    await listXeroInvoices(1, undefined, undefined, { statuses: ["AUTHORISED"] });
+    const args = accountingApi.getInvoices.mock.calls[0];
+    expect(args[2]).toBeUndefined();
+    expect(args[7]).toEqual(["AUTHORISED"]);
+  });
+
+  it("several statuses reach Xero as one bracketed OR group", async () => {
+    await listXeroBankTransactions(1, ACCOUNT, { statuses: ["AUTHORISED", "VOIDED"] });
+    expect(accountingApi.getBankTransactions.mock.calls[0][2]).toBe(`BankAccount.AccountID=guid("${ACCOUNT}") AND (Status=="AUTHORISED" OR Status=="VOIDED")`);
+    await listXeroPayments(1, { statuses: ["AUTHORISED", "DELETED"], reference: "R1" });
+    expect(accountingApi.getPayments.mock.calls[0][2]).toBe('Reference=="R1" AND (Status=="AUTHORISED" OR Status=="DELETED")');
   });
 
   it("list-payments filters by status and date, with the page size", async () => {
@@ -81,6 +99,7 @@ describe("list handlers with filters", () => {
     expect(() => paymentsWhere({ paymentId: "abc" })).toThrow(/GUID/);
     const r = await listXeroPayments(1, { invoiceId: "nope" });
     expect(r.isError).toBe(true);
+    expect(xeroClient.authenticate).not.toHaveBeenCalled();
     expect(accountingApi.getPayments).not.toHaveBeenCalled();
   });
 });
