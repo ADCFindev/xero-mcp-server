@@ -26,6 +26,17 @@ function isXeroSdkError(error: unknown): error is XeroSdkError {
   return typeof (response as { statusCode?: unknown }).statusCode === "number";
 }
 
+// xero-node often rejects with a JSON string of {response, body}, and that string
+// carries the request headers. Parse it so it goes through the same whitelist.
+function parseSdkString(error: unknown): unknown {
+  if (typeof error !== "string") return error;
+  try {
+    return JSON.parse(error) as unknown;
+  } catch {
+    return error;
+  }
+}
+
 function formatHttpStatus(status: number): string {
   switch (status) {
     case 401:
@@ -49,7 +60,9 @@ function formatHttpStatus(status: number): string {
  * caller's Bearer token. Whitelist the fields we extract so secrets never
  * reach the response.
  */
-export function formatError(error: unknown): string {
+export function formatError(thrown: unknown): string {
+  const error = parseSdkString(thrown);
+
   if (error instanceof AxiosError) {
     const status = error.response?.status;
     const data = error.response?.data as

@@ -1,13 +1,8 @@
+import { formatError } from "./format-error.js";
+
+// Never stringify a thrown value: xero-node rejects with objects and JSON
+// strings that carry the caller's Bearer token.
 export function ensureError(value: unknown): Error {
   if (value instanceof Error) return value;
-
-  let stringified = "[Unable to stringify the thrown value]";
-  try {
-    stringified = JSON.stringify(value);
-  } catch {
-    /* empty */
-  }
-
-  const error = new Error(`Error thrown: ${stringified}`);
-  return error;
+  return new Error(formatError(value));
 }
